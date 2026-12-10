@@ -412,6 +412,15 @@ footer a{color:#7f9ab5}
     }
     var re=/\b\d{4,8}\b/g,m;
     while((m=re.exec(text))!==null)push(m[0],m.index,"num");
+    // codes written in two halves, like "123 456" or "123-456", are common in
+    // signup and bank mail and used to be missed completely
+    var re3=/\b(\d{3,4})[ \u2013-](\d{3,4})\b/g;
+    while((m=re3.exec(text))!==null){
+      // skip a card number or a longer grouped run: 4111 1111 1111 1111 is not a code
+      var pre=text.slice(Math.max(0,m.index-2),m.index), post=text.slice(re3.lastIndex,re3.lastIndex+2);
+      if(/\d[ \u2013-]/.test(pre)||/[ \u2013-]\d/.test(post))continue;
+      push(m[1]+m[2],m.index,"num");
+    }
     var re2=/\b(?=[A-Z0-9]{5,8}\b)(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{5,8}\b/g;
     while((m=re2.exec(text))!==null)push(m[0],m.index,"alnum");
     cands=cands.filter(function(c){return c.s>=6 && !/^(19|20)\d\d$/.test(c.v);});
