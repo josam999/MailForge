@@ -226,13 +226,28 @@ footer a{color:#7f9ab5}
   function toast(msg,bad){var t=$("toast");t.textContent=msg;t.className=bad?"show bad":"show";clearTimeout(toast._t);toast._t=setTimeout(function(){t.className=""},2200);}
   function status(msg,err){var s=$("status");$("statusTxt").textContent=msg;s.className=err?"status err":"status";}
 
+  var TIMEOUT=15000;
   function api(params){
     var q=new URLSearchParams();
     q.set("lang","en");q.set("site","guerrillamail.com");
     for(var k in params){if(params[k]!==undefined&&params[k]!==null)q.set(k,params[k]);}
-    return fetch(API+"?"+q.toString(),{cache:"no-store",referrerPolicy:"no-referrer"}).then(function(r){
+    var ctrl=typeof AbortController!=="undefined"?new AbortController():null;
+    var timer=ctrl?setTimeout(function(){ctrl.abort();},TIMEOUT):null;
+    function stop(){if(timer){clearTimeout(timer);timer=null;}}
+    return fetch(API+"?"+q.toString(),{cache:"no-store",referrerPolicy:"no-referrer",signal:ctrl?ctrl.signal:undefined}).then(function(r){
       if(!r.ok)throw new Error("HTTP "+r.status);
       return r.json();
+    }).then(function(d){stop();return d;},function(e){stop();throw (e&&e.name==="AbortError")?new Error("timeout"):e;});
+  }
+
+  function freshAddress(){
+    try{localStorage.removeItem(KEY)}catch(e){}
+    state.email="";state.sid="";
+    return api({f:"get_email_address"}).then(function(d){
+      if(!d||!d.email_addr)throw new Error("no address");
+      state.email=d.email_addr;state.sid=d.sid_token;save();
+      toast("العنوان القديم خلص، عملتلك واحد جديد");
+      return null;
     });
   }
 
@@ -248,7 +263,8 @@ footer a{color:#7f9ab5}
     if(saved&&saved.email&&saved.sid){
       state.email=saved.email;state.sid=saved.sid;
       p=api({f:"get_email_list",offset:0,sid_token:state.sid}).then(function(d){
-        if(d&&d.email&&d.email!==state.email){state.email=d.email;save();}
+        if(!d||!Array.isArray(d.list))return freshAddress();
+        if(d.email&&d.email!==state.email){state.email=d.email;save();}
         return d;
       });
     }else{
@@ -258,7 +274,7 @@ footer a{color:#7f9ab5}
       });
     }
     return p.then(function(d){
-      state.booted=true;state.fails=0;
+      state.booted=true;state.fails=0;state.bootFails=0;
       setAddr(state.email,false);
       $("liveDot").className="pulse";
       status("جاهز · بيتحدث لوحده");
@@ -266,10 +282,13 @@ footer a{color:#7f9ab5}
       schedule();
     }).catch(function(e){
       state.booted=false;
-      status("مش قادر أوصل للخدمة. جرّب تحديث.",true);
+      status((e&&e.message==="timeout")?"الخدمة مش بترد. جرّب تحديث.":"مش قادر أوصل للخدمة. جرّب تحديث.",true);
       $("liveDot").className="pulse off";
       setAddr(state.email||"مفيش عنوان",false);
       renderError(e);
+      state.bootFails=(state.bootFails||0)+1;
+      clearTimeout(state.timer);
+      if(state.bootFails<3&&!document.hidden)state.timer=setTimeout(function(){boot(false);},12000);
     });
   }
 
@@ -285,7 +304,8 @@ footer a{color:#7f9ab5}
     var btn=$("refreshBtn");btn.classList.add("busy");
     return api({f:"get_email_list",offset:0,sid_token:state.sid}).then(function(d){
       state.fails=0;
-      if(d&&d.email&&d.email!==state.email){state.email=d.email;setAddr(state.email,false);save();}
+      if(!d||!Array.isArray(d.list)){state.booted=false;return boot(false);}
+      if(d.email&&d.email!==state.email){state.email=d.email;setAddr(state.email,false);save();}
       renderList((d&&d.list)||[]);
       status("آخر تحديث "+time(new Date().getTime()/1000|0)+" · بيتحدث لوحده");
       $("liveDot").className="pulse";
@@ -431,8 +451,8 @@ footer a{color:#7f9ab5}
         h+='</div></div>';
       }
       h+='<div class="meta"><b>من:</b> '+esc((d.mail_from||"").replace(/<.*?>/g,"").trim())+'<br>'+
-         '<b>إلى:</b> <span dir="ltr">'+esc(d.mail_recipient||state.email)+'</span><br>'+
-         '<b>الوقت:</b> '+esc(new Date((d.mail_timestamp||0)*1000).toLocaleString("ar-EG",{dateStyle:"short",timeStyle:"short"}))+
+         '<b>إلى:</b> <span dir="ltr">'+esc((d.mail_recipient||"").indexOf("@")>=0?d.mail_recipient:state.email)+'</span><br>'+
+         '<b>الوقت:</b> '+esc(d.mail_timestamp?new Date(d.mail_timestamp*1000).toLocaleString("ar-EG",{dateStyle:"short",timeStyle:"short"}):(d.mail_date||"—"))+
          (d.att>0?' · <b>'+esc(d.att)+' مرفق (مش بيتنزّل هنا)</b>':'')+'</div>';
       h+='<div id="mailbody" dir="auto"><div class="inner" id="mailInner"></div></div>';
       h+='<div class="mailbtns"><button class="btn danger" id="delBtn">امسح الرسالة<span class="en">Delete</span></button></div>';
@@ -495,7 +515,11 @@ footer a{color:#7f9ab5}
     if(!state.email)return toast("مفيش عنوان لسه",true);
     copy(state.email,"العنوان اتنسخ ✓");
   });
-  $("refreshBtn").addEventListener("click",function(){state.fails=0;refresh();});
+  $("refreshBtn").addEventListener("click",function(){
+    state.fails=0;
+    if(!state.booted){state.bootFails=0;boot(false);return;}
+    refresh();
+  });
   $("newBtn").addEventListener("click",newAddress);
   $("editBtn").addEventListener("click",function(){
     var row=$("renameRow");row.hidden=!row.hidden;
