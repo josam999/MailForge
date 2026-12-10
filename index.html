@@ -381,6 +381,7 @@ footer a{color:#7f9ab5}
     while((m=re.exec(text))!==null)push(m[0],m.index,"num");
     var re2=/\b(?=[A-Z0-9]{5,8}\b)(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{5,8}\b/g;
     while((m=re2.exec(text))!==null)push(m[0],m.index,"alnum");
+    cands=cands.filter(function(c){return c.s>=6;});
     cands.sort(function(a,b){return b.s-a.s;});
     return cands.slice(0,3);
   }
