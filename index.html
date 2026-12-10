@@ -415,25 +415,41 @@ footer a{color:#7f9ab5}
        "your code is" is the code, while one 80 characters away in the same
        paragraph is usually an invoice or order number */
     var KW_ALL=new RegExp(kw.source,"gi");
+    /* the distance to the nearest code word, measured inside the same sentence
+       first: "Your code is 5521. Order 12345678 is on its way." has the code word
+       next to 5521 and a whole sentence away from the order number, and a code
+       word in the next sentence should still count, just for less */
     function kwDist(idx){
-      var best=1e9,m;
+      var bestAll=1e9,bestSame=1e9,m;
       KW_ALL.lastIndex=0;
       while((m=KW_ALL.exec(text))!==null){
-        var d=m.index<m.index+m[0].length&&m.index+m[0].length<=idx?idx-(m.index+m[0].length):(m.index>=idx?m.index-idx:0);
-        if(d<best)best=d;
+        var d=m.index>=idx?m.index-idx:idx-(m.index+m[0].length);
+        if(d<bestAll)bestAll=d;
         if(m.index>idx+400)break;
       }
-      return best;
+      var from=idx,to=idx;
+      while(from>0&&!/[.!?\n\u061f]/.test(text.charAt(from-1)))from--;
+      while(to<text.length&&!/[.!?\n\u061f]/.test(text.charAt(to)))to++;
+      KW_ALL.lastIndex=0;
+      while((m=KW_ALL.exec(text))!==null){
+        if(m.index>=to||m.index+m[0].length<=from)continue;
+        var d2=m.index>=idx?m.index-idx:idx-(m.index+m[0].length);
+        if(d2<bestSame)bestSame=d2;
+      }
+      return {same:bestSame,all:bestAll};
     }
     var cands=[],seen={};
     function push(val,idx,kind){
       var before=text.slice(Math.max(0,idx-24),idx);
       var dist=kwDist(idx);
-      var near=dist<=90;
+      var near=dist.all<=90;
       var score=0;
       if(near)score+=10;
-      /* the closer the code word, the stronger the candidate */
-      if(near)score+=Math.max(0,8-Math.floor(dist/12));
+      /* proximity decides the order: a four-digit code right next to "your code
+         is" must beat a long number 30 characters further down the paragraph, so
+         the length bonus below can never outweigh being close. A code word in the
+         same sentence counts for much more than one in the next sentence. */
+      if(near)score+=(dist.same<=90?Math.max(0,40-dist.same):Math.max(0,20-dist.all/5));
       if(kind==="num")score+=4;
       if(near&&/^\d+$/.test(val)&&val.length>=6)score+=2;
       /* a candidate with no code word anywhere near it is not a code, however
@@ -453,7 +469,11 @@ footer a{color:#7f9ab5}
         return;
       }
       seen[val]=cands.length+1;
-      cands.push({v:val,s:score,y:yearOnly?1:0});
+      /* a split pair ("2024-0001") is a weak guess to begin with, so one that
+         sits in a different sentence from every code word is an invoice or a
+         reference number, not a code: drop it rather than offer it to copy */
+      var weak=kind==="pair"&&dist.same>90;
+      cands.push({v:val,s:score,y:yearOnly?1:0,x:weak?1:0});
     }
     var re=/\b\d{4,8}\b/g,m;
     while((m=re.exec(text))!==null){
@@ -479,7 +499,7 @@ footer a{color:#7f9ab5}
     }
     var re2=/\b(?=[A-Z0-9]{5,8}\b)(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{5,8}\b/g;
     while((m=re2.exec(text))!==null)push(m[0],m.index,"alnum");
-    cands=cands.filter(function(c){return c.s>=10 && !c.y;});
+    cands=cands.filter(function(c){return c.s>=10 && !c.y && !c.x;});
     cands.sort(function(a,b){return b.s-a.s;});
     return cands.slice(0,3);
   }
