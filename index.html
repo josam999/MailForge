@@ -399,7 +399,10 @@ footer a{color:#7f9ab5}
 
   function findCodes(text){
     text=String(text||"").replace(/[\u0660-\u0669\u06F0-\u06F9]/g,function(ch){var c=ch.charCodeAt(0);return String(c>=(0x06F0)?c-0x06F0:c-0x0660);});
-    var kw=/(code|otp|pin|passcode|password|verification|verify|confirm|token|كود|رمز|التحقق|تحقق|تأكيد|كلمة المرور|كلمة السر)/i;
+    /* a code word can sit further away than the word itself: "use 482915 to sign
+       in" carries no word from this list in front of the number, so the sign-in
+       and one-time wordings are part of it too */
+    var kw=/(code|otp|pin|passcode|password|verification|verify|confirm|token|sign[ -]?in\b|log[ -]?in\b|login\b|one[ -]?time\b|authenticat|كود|رمز|التحقق|تحقق|تأكيد|كلمة المرور|كلمة السر|تسجيل الدخول|دخول)/i;
     /* a phone number is not a code. "555-1234" and "Call us on 5551234" used to be
        offered as codes, so a candidate that sits right after a phone word, with no
        code word between them, is skipped. */
@@ -408,14 +411,34 @@ footer a{color:#7f9ab5}
       var seg=text.slice(Math.max(0,idx-32),idx);
       return phone.test(seg)&&!kw.test(seg);
     }
+    /* how far the nearest code word is from a candidate: a number right after
+       "your code is" is the code, while one 80 characters away in the same
+       paragraph is usually an invoice or order number */
+    var KW_ALL=new RegExp(kw.source,"gi");
+    function kwDist(idx){
+      var best=1e9,m;
+      KW_ALL.lastIndex=0;
+      while((m=KW_ALL.exec(text))!==null){
+        var d=m.index<m.index+m[0].length&&m.index+m[0].length<=idx?idx-(m.index+m[0].length):(m.index>=idx?m.index-idx:0);
+        if(d<best)best=d;
+        if(m.index>idx+400)break;
+      }
+      return best;
+    }
     var cands=[],seen={};
     function push(val,idx,kind){
-      var around=text.slice(Math.max(0,idx-90),Math.min(text.length,idx+90));
       var before=text.slice(Math.max(0,idx-24),idx);
+      var dist=kwDist(idx);
+      var near=dist<=90;
       var score=0;
-      if(kw.test(around))score+=10;
+      if(near)score+=10;
+      /* the closer the code word, the stronger the candidate */
+      if(near)score+=Math.max(0,8-Math.floor(dist/12));
       if(kind==="num")score+=4;
-      if(/^\d+$/.test(val)&&val.length>=6)score+=2;
+      if(near&&/^\d+$/.test(val)&&val.length>=6)score+=2;
+      /* a candidate with no code word anywhere near it is not a code, however
+         many digits it has: an order number is not a verification code */
+      if(!near)score-=10;
       /* a bare year is not a code, but "your code is 2025" is: the year guess only
          counts when no code word sits next to the number. */
       var yearOnly=/^\d{4}$/.test(val)&&+val>1900&&+val<2100&&!kw.test(before);
@@ -450,11 +473,13 @@ footer a{color:#7f9ab5}
       // halves of different lengths are a phone number (555-1234), not a split code
       if(m[1].length!==m[2].length)continue;
       if(afterPhone(m.index))continue;
-      push(m[1]+m[2],m.index,"num");
+      /* a split pair is a weaker guess than a plain number next to the same code
+         word, so it must not outrank the real code (an invoice "2024-0001") */
+      push(m[1]+m[2],m.index,"pair");
     }
     var re2=/\b(?=[A-Z0-9]{5,8}\b)(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{5,8}\b/g;
     while((m=re2.exec(text))!==null)push(m[0],m.index,"alnum");
-    cands=cands.filter(function(c){return c.s>=6 && !c.y;});
+    cands=cands.filter(function(c){return c.s>=10 && !c.y;});
     cands.sort(function(a,b){return b.s-a.s;});
     return cands.slice(0,3);
   }
