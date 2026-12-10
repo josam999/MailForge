@@ -134,6 +134,8 @@ main{padding:0 14px;display:flex;flex-direction:column;gap:12px;max-width:640px;
 footer{text-align:center;color:#54677d;font-size:11.5px;padding:18px 16px 6px;line-height:1.8}
 footer a{color:#7f9ab5}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* keyboard users get a visible ring; touch and mouse clicks are unchanged */
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 </style>
 </head>
 <body>
