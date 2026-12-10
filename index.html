@@ -410,15 +410,27 @@ footer a{color:#7f9ab5}
     }
     var cands=[],seen={};
     function push(val,idx,kind){
-      if(seen[val])return;seen[val]=1;
       var around=text.slice(Math.max(0,idx-90),Math.min(text.length,idx+90));
+      var before=text.slice(Math.max(0,idx-24),idx);
       var score=0;
       if(kw.test(around))score+=10;
       if(kind==="num")score+=4;
       if(/^\d+$/.test(val)&&val.length>=6)score+=2;
-      if(/^\d{4}$/.test(val)&&(+val>1900&&+val<2100))score-=8;
+      /* a bare year is not a code, but "your code is 2025" is: the year guess only
+         counts when no code word sits next to the number. */
+      var yearOnly=/^\d{4}$/.test(val)&&+val>1900&&+val<2100&&!kw.test(before);
+      if(yearOnly)score-=8;
       if(/^0+$/.test(val))score-=10;
-      cands.push({v:val,s:score});
+      /* the same number can appear twice, and the first mention is not always the
+         useful one: a preheader repeats the code before "your code is ..." */
+      if(seen[val]){
+        var c=cands[seen[val]-1];
+        if(score>c.s)c.s=score;
+        if(!yearOnly)c.y=0;
+        return;
+      }
+      seen[val]=cands.length+1;
+      cands.push({v:val,s:score,y:yearOnly?1:0});
     }
     var re=/\b\d{4,8}\b/g,m;
     while((m=re.exec(text))!==null){
@@ -442,7 +454,7 @@ footer a{color:#7f9ab5}
     }
     var re2=/\b(?=[A-Z0-9]{5,8}\b)(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{5,8}\b/g;
     while((m=re2.exec(text))!==null)push(m[0],m.index,"alnum");
-    cands=cands.filter(function(c){return c.s>=6 && !/^(19|20)\d\d$/.test(c.v);});
+    cands=cands.filter(function(c){return c.s>=6 && !c.y;});
     cands.sort(function(a,b){return b.s-a.s;});
     return cands.slice(0,3);
   }
