@@ -398,6 +398,14 @@ footer a{color:#7f9ab5}
   function findCodes(text){
     text=String(text||"").replace(/[\u0660-\u0669\u06F0-\u06F9]/g,function(ch){var c=ch.charCodeAt(0);return String(c>=(0x06F0)?c-0x06F0:c-0x0660);});
     var kw=/(code|otp|pin|passcode|password|verification|verify|confirm|token|كود|رمز|التحقق|تحقق|تأكيد|كلمة المرور|كلمة السر)/i;
+    /* a phone number is not a code. "555-1234" and "Call us on 5551234" used to be
+       offered as codes, so a candidate that sits right after a phone word, with no
+       code word between them, is skipped. */
+    var phone=/(phone|telephone|tel\.?|mobile|cell|whatsapp|hotline|fax|call us|هاتف|موبايل|محمول|تليفون|جوال|اتصل|فاكس|واتس)/i;
+    function afterPhone(idx){
+      var seg=text.slice(Math.max(0,idx-32),idx);
+      return phone.test(seg)&&!kw.test(seg);
+    }
     var cands=[],seen={};
     function push(val,idx,kind){
       if(seen[val])return;seen[val]=1;
@@ -411,14 +419,23 @@ footer a{color:#7f9ab5}
       cands.push({v:val,s:score});
     }
     var re=/\b\d{4,8}\b/g,m;
-    while((m=re.exec(text))!==null)push(m[0],m.index,"num");
-    // codes written in two halves, like "123 456" or "123-456", are common in
+    while((m=re.exec(text))!==null){
+      // one piece of a hyphenated or spaced number (555-1234, 4111 1111) is not a code
+      var pre=text.slice(Math.max(0,m.index-2),m.index), post=text.slice(re.lastIndex,re.lastIndex+2);
+      if(/\d[ \u2013-]$/.test(pre)||/^[ \u2013-]\d/.test(post))continue;
+      if(afterPhone(m.index))continue;
+      push(m[0],m.index,"num");
+    }
+    // codes written in two halves, like "123 456" or "1234-5678", are common in
     // signup and bank mail and used to be missed completely
     var re3=/\b(\d{3,4})[ \u2013-](\d{3,4})\b/g;
     while((m=re3.exec(text))!==null){
       // skip a card number or a longer grouped run: 4111 1111 1111 1111 is not a code
-      var pre=text.slice(Math.max(0,m.index-2),m.index), post=text.slice(re3.lastIndex,re3.lastIndex+2);
-      if(/\d[ \u2013-]/.test(pre)||/[ \u2013-]\d/.test(post))continue;
+      var pre3=text.slice(Math.max(0,m.index-2),m.index), post3=text.slice(re3.lastIndex,re3.lastIndex+2);
+      if(/\d[ \u2013-]/.test(pre3)||/[ \u2013-]\d/.test(post3))continue;
+      // halves of different lengths are a phone number (555-1234), not a split code
+      if(m[1].length!==m[2].length)continue;
+      if(afterPhone(m.index))continue;
       push(m[1]+m[2],m.index,"num");
     }
     var re2=/\b(?=[A-Z0-9]{5,8}\b)(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{5,8}\b/g;
