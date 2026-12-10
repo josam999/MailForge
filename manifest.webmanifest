@@ -1,0 +1,33 @@
+{
+ "name": "Mail Forge — إيميل مؤقت والكود في الصفحة",
+ "short_name": "Mail Forge",
+ "lang": "ar",
+ "dir": "rtl",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#0b0f14",
+ "theme_color": "#0b0f14",
+ "description": "إيميل مؤقت في ثانية: تنسخ العنوان، تحطه في أي موقع بتسجل فيه، والكود بيوصل في الصفحة.",
+ "icons": [
+  {
+   "src": "icons/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icons/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icons/icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

@@ -6,6 +6,8 @@
 <title>Mail Forge — إيميل مؤقت والكود بيوصلك في الصفحة</title>
 <meta name="description" content="إيميل مؤقت مجاني في ثانية: تدّي العنوان للموقع، والكود بيوصل في الصفحة على طول. شغال في المتصفح، من غير حساب ومن غير رفع أي حاجة. Free temporary email that receives the verification code in the page.">
 <meta name="theme-color" content="#0b0f14">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <meta property="og:title" content="Mail Forge — إيميل مؤقت والكود بيوصلك في الصفحة">
 <meta property="og:description" content="عنوان مؤقت في ثانية، صندوق بيتحدث لوحده، والكود بيظهر ويتنسخ بدوسة. مجاني، من غير حساب.">
 <meta property="og:type" content="website">
@@ -553,5 +555,6 @@ footer a{color:#7f9ab5}
   boot(false);
 })();
 </script>
+<script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
 </body>
 </html>
