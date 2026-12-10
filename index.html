@@ -17,6 +17,7 @@
   --r:16px; --tap:48px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
 html,body{margin:0;padding:0}
 body{
   background:radial-gradient(120% 60% at 50% 0%,#132033 0%,var(--bg) 60%) no-repeat,var(--bg);
@@ -38,7 +39,7 @@ main{padding:0 14px;display:flex;flex-direction:column;gap:12px;max-width:640px;
 .lbl{display:flex;align-items:baseline;gap:8px;color:var(--dim);font-size:13px;margin-bottom:8px}
 .lbl b{color:var(--txt);font-size:14px}
 .addrbox{display:flex;align-items:center;gap:8px;background:#0a1119;border:1px solid #223043;border-radius:12px;padding:12px 12px}
-#addr{flex:1;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:16px;direction:ltr;text-align:left;word-break:break-all;color:#dff1ff;min-height:24px}
+#addr{flex:1;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:clamp(13px,3.8vw,16px);direction:ltr;text-align:left;word-break:break-all;color:#dff1ff;min-height:24px;line-height:1.35}
 #addr.loading{color:var(--dim);font-size:14px}
 .pulse{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:0 0 auto;box-shadow:0 0 0 0 rgba(52,211,153,.6);animation:p 2s infinite}
 @keyframes p{0%{box-shadow:0 0 0 0 rgba(52,211,153,.5)}70%{box-shadow:0 0 0 9px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
@@ -98,7 +99,7 @@ main{padding:0 14px;display:flex;flex-direction:column;gap:12px;max-width:640px;
 .meta{font-size:12.5px;color:var(--dim);margin-bottom:10px;line-height:1.7}
 .meta b{color:#dbe8f5;font-weight:600}
 #mailbody{background:#fff;color:#111;border-radius:12px;padding:0;overflow:hidden;min-height:60px}
-#mailbody .inner{padding:14px;font-size:14.5px;line-height:1.6;word-break:break-word;overflow-wrap:anywhere}
+#mailbody .inner{padding:14px;font-size:14.5px;line-height:1.6;word-break:break-word;overflow-wrap:anywhere;text-align:start}
 #mailbody img{max-width:100%;height:auto}
 #mailbody a{color:#0369a1;word-break:break-all}
 .mailbtns{display:flex;gap:8px;margin-top:12px}
@@ -425,7 +426,7 @@ footer a{color:#7f9ab5}
          '<b>إلى:</b> <span dir="ltr">'+esc(d.mail_recipient||state.email)+'</span><br>'+
          '<b>الوقت:</b> '+esc(new Date((d.mail_timestamp||0)*1000).toLocaleString("ar-EG",{dateStyle:"short",timeStyle:"short"}))+
          (d.att>0?' · <b>'+esc(d.att)+' مرفق (مش بيتنزّل هنا)</b>':'')+'</div>';
-      h+='<div id="mailbody"><div class="inner" id="mailInner"></div></div>';
+      h+='<div id="mailbody" dir="auto"><div class="inner" id="mailInner"></div></div>';
       h+='<div class="mailbtns"><button class="btn danger" id="delBtn">امسح الرسالة<span class="en">Delete</span></button></div>';
       $("sheetBody").innerHTML=h;
       var inner=$("mailInner");
