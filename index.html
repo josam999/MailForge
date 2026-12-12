@@ -77,6 +77,9 @@ main{padding:0 14px;display:flex;flex-direction:column;gap:12px;max-width:640px;
 .inbox .head b{font-size:15px}
 .inbox .head .en{display:inline;margin-inline-start:6px}
 .inbox .head .spacer{flex:1}
+.domrow{display:flex;align-items:center;gap:8px;margin:0 0 8px}
+.domrow label{font-size:12px;color:var(--dim);white-space:nowrap}
+.domrow select{flex:1;min-height:44px;border-radius:11px;background:var(--card2);border:1px solid var(--line);color:var(--ink);font:inherit;font-size:13px;padding:0 10px}
 #refreshBtn{min-height:44px;padding:0 12px;border-radius:11px;background:var(--card2);border:1px solid var(--line);font-size:13px;color:var(--dim);display:flex;align-items:center;gap:6px}
 #refreshBtn.busy svg{animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -162,6 +165,10 @@ footer a{color:#7f9ab5}
       <span class="pulse" id="liveDot" aria-hidden="true"></span>
       <div id="addr" class="loading">بجهّز عنوان…</div>
     </div>
+    <div class="domrow">
+      <label for="domainSel">النطاق <span class="en">Domain</span></label>
+      <select id="domainSel" aria-label="نطاق العنوان"></select>
+    </div>
     <div class="btns">
       <button class="btn primary" id="copyBtn">نسخ العنوان<span class="en">Copy</span></button>
       <button class="btn" id="newBtn">عنوان جديد<span class="en">New address</span></button>
@@ -236,10 +243,10 @@ footer a{color:#7f9ab5}
   "use strict";
   var API="https://api.guerrillamail.com/ajax.php";
   var KEY="mailforge.v1";
-  var state={email:"",sid:"",list:[],fails:0,timer:null,busy:false,openId:null,booted:false,addrBusy:false};
+  var state={email:"",sid:"",list:[],fails:0,timer:null,busy:false,openId:null,booted:false,addrBusy:false,domain:"sharklasers.com"};
   var $=function(id){return document.getElementById(id);};
 
-  function save(){try{localStorage.setItem(KEY,JSON.stringify({email:state.email,sid:state.sid,t:Date.now()}))}catch(e){}}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify({email:state.email,sid:state.sid,domain:state.domain,t:Date.now()}))}catch(e){}}
   /* a disposable inbox left on a shared machine should not still be open a week later */
   function load(){try{var d=JSON.parse(localStorage.getItem(KEY)||"null");
     if(d&&d.t&&Date.now()-d.t>7*24*3600*1000){try{localStorage.removeItem(KEY)}catch(e){}return null}
@@ -294,13 +301,31 @@ footer a{color:#7f9ab5}
     });
   }
 
+  /* Guerrilla answers on one canonical address, but every domain in their own
+     picker delivers to that same inbox ("emails for all of these domains will
+     arrive here", their words). The API ignores a domain parameter, so the
+     choice is made here: the local part stays as the API gave it and only the
+     part after the @ changes. sharklasers.com is the shortest .com they offer,
+     which takes a 31-character address down to 24. */
+  var DOMAINS=["sharklasers.com","guerrillamail.com","guerrillamail.net","guerrillamail.org","guerrillamail.biz","guerrillamailblock.com"];
+  function shownAddr(){
+    if(!state.email)return "";
+    var at=state.email.indexOf("@");
+    var local=at>0?state.email.slice(0,at):state.email;
+    return local+"@"+(state.domain||DOMAINS[0]);
+  }
   function setAddr(txt,loading){
     var a=$("addr");a.textContent=txt;a.className=loading?"loading":"";
+    /* the picker is filled at start-up, before a saved session is read, so the
+       select has to follow the restored choice or it shows the wrong domain */
+    var sel=$("domainSel");
+    if(sel&&state.domain&&sel.value!==state.domain)sel.value=state.domain;
   }
 
   function boot(fresh){
     var saved=fresh?null:load();
-    setAddr(saved&&saved.email?saved.email:"بجهّز عنوان…",true);
+    if(saved&&saved.domain)state.domain=saved.domain;
+    setAddr(saved&&saved.email?shownAddr():"بجهّز عنوان…",true);
     status("بتوصل بالخدمة…");
     var p;
     if(saved&&saved.email&&saved.sid){
@@ -326,7 +351,7 @@ footer a{color:#7f9ab5}
     }
     return p.then(function(d){
       state.booted=true;state.fails=0;state.bootFails=0;
-      setAddr(state.email,false);
+      setAddr(shownAddr(),false);
       $("liveDot").className="pulse";
       status("جاهز · بيتحدث لوحده");
       if(d&&d.list)renderList(d.list);else refresh();
@@ -335,7 +360,7 @@ footer a{color:#7f9ab5}
       state.booted=false;
       status((e&&e.message==="timeout")?"الخدمة مش بترد. جرّب تحديث.":"مش قادر أوصل للخدمة. جرّب تحديث.",true);
       $("liveDot").className="pulse off";
-      setAddr(state.email||"مفيش عنوان",false);
+      setAddr(shownAddr()||"مفيش عنوان",false);
       renderError(e);
       state.bootFails=(state.bootFails||0)+1;
       clearTimeout(state.timer);
@@ -357,7 +382,7 @@ footer a{color:#7f9ab5}
       if(d&&d.error)throw new Error("service_error");
       state.fails=0;
       if(!d||!Array.isArray(d.list)){state.booted=false;return boot(false);}
-      if(d.email&&d.email!==state.email){state.email=d.email;setAddr(state.email,false);save();}
+      if(d.email&&d.email!==state.email){state.email=d.email;setAddr(shownAddr(),false);save();}
       renderList((d&&d.list)||[]);
       var L2=$("list");if(L2)L2.classList.remove("stale");
       status("آخر تحديث "+time(new Date().getTime()/1000|0)+" · بيتحدث لوحده");
@@ -691,7 +716,7 @@ footer a{color:#7f9ab5}
     api({f:"set_email_user",email_user:name,sid_token:state.sid}).then(function(d){
       if(d&&d.email_addr){
         state.email=d.email_addr;if(d.sid_token)state.sid=d.sid_token;
-        save();setAddr(state.email,false);status("جاهز · بيتحدث لوحده");
+        save();setAddr(shownAddr(),false);status("جاهز · بيتحدث لوحده");
         toast("العنوان اتغيّر");refresh();
       }else throw new Error("bad");
     }).catch(function(){status("مش قادر أغيّر الاسم، جرّب تاني",true);});
@@ -708,7 +733,7 @@ footer a{color:#7f9ab5}
     api({f:"forget_me",sid_token:state.sid}).then(function(d){
       if(d&&d.email_addr&&d.sid_token){
         state.email=d.email_addr;state.sid=d.sid_token;save();
-        setAddr(state.email,false);status("جاهز · بيتحدث لوحده");
+        setAddr(shownAddr(),false);status("جاهز · بيتحدث لوحده");
         $("list").innerHTML="";toast("ده عنوان جديد");refresh();
       }else{boot(true);}
       done();
@@ -718,9 +743,25 @@ footer a{color:#7f9ab5}
     });
   }
 
+  (function fillDomains(){
+    var sel=$("domainSel"); if(!sel)return;
+    for(var i=0;i<DOMAINS.length;i++){
+      var o=document.createElement("option");
+      o.value=DOMAINS[i];
+      o.textContent=DOMAINS[i]+(i===0?" · الأقصر":"");
+      sel.appendChild(o);
+    }
+    sel.value=state.domain||DOMAINS[0];
+    sel.addEventListener("change",function(){
+      state.domain=sel.value;
+      setAddr(shownAddr(),false);
+      save();
+      toast("النطاق اتغيّر، والعنوان الجديد هو اللي هتبعته");
+    });
+  })();
   $("copyBtn").addEventListener("click",function(){
     if(!state.email)return toast("مفيش عنوان لسه",true);
-    copy(state.email,"العنوان اتنسخ ✓");
+    copy(shownAddr(),"العنوان اتنسخ ✓");
   });
   $("refreshBtn").addEventListener("click",function(){
     state.fails=0;
