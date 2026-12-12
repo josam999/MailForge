@@ -124,7 +124,7 @@ main{padding:0 14px;display:flex;flex-direction:column;gap:12px;max-width:640px;
 .code button{min-height:36px;padding:0 10px;border-radius:9px;background:#0d3b52;color:#9fe0ff;font-size:12px;font-weight:600}
 .meta{font-size:12.5px;color:var(--dim);margin-bottom:10px;line-height:1.7}
 .meta b{color:#dbe8f5;font-weight:600}
-#mailbody{background:#fff;color:#111;border-radius:12px;padding:0;overflow:hidden;min-height:60px}
+#mailbody{background:#fff;color:#111;border-radius:12px;padding:0;overflow:hidden;min-height:60px;max-height:70vh;overflow-y:auto}
 #mailbody .inner{padding:14px;font-size:14.5px;line-height:1.6;word-break:break-word;overflow-wrap:anywhere;text-align:start}
 #mailbody img{max-width:100%;height:auto}
 #mailbody a{color:#0369a1;word-break:break-all}
@@ -540,26 +540,42 @@ footer a{color:#7f9ab5}
        "your code is" is the code, while one 80 characters away in the same
        paragraph is usually an invoice or order number */
     var KW_ALL=new RegExp(kw.source,"gi");
+    /* one pass for the code words and one for the sentence breaks, instead of
+       rescanning the whole message for every number in it: a 1 MB message used
+       to block the page for a minute and a half this way. */
+    var KW_POS=[],BRK_POS=[];
+    (function(){
+      var m;
+      KW_ALL.lastIndex=0;
+      while((m=KW_ALL.exec(text))!==null)KW_POS.push({s:m.index,e:m.index+m[0].length});
+      for(var i=0;i<text.length;i++){
+        var ch=text.charAt(i);
+        if(ch==="."||ch==="!"||ch==="?"||ch==="\n"||ch==="\u061f")BRK_POS.push(i);
+      }
+    })();
+    function lastBreakBefore(i){
+      var lo=0,hi=BRK_POS.length-1,r=-1;
+      while(lo<=hi){var mid=(lo+hi)>>1;if(BRK_POS[mid]<i){r=BRK_POS[mid];lo=mid+1;}else hi=mid-1;}
+      return r;
+    }
+    function firstBreakAtOrAfter(i){
+      var lo=0,hi=BRK_POS.length-1,r=text.length;
+      while(lo<=hi){var mid=(lo+hi)>>1;if(BRK_POS[mid]>=i){r=BRK_POS[mid];hi=mid-1;}else lo=mid+1;}
+      return r;
+    }
     /* the distance to the nearest code word, measured inside the same sentence
        first: "Your code is 5521. Order 12345678 is on its way." has the code word
        next to 5521 and a whole sentence away from the order number, and a code
        word in the next sentence should still count, just for less */
     function kwDist(idx){
-      var bestAll=1e9,bestSame=1e9,m;
-      KW_ALL.lastIndex=0;
-      while((m=KW_ALL.exec(text))!==null){
-        var d=m.index>=idx?m.index-idx:idx-(m.index+m[0].length);
+      var bestAll=1e9,bestSame=1e9;
+      var from=lastBreakBefore(idx)+1,to=firstBreakAtOrAfter(idx);
+      for(var i=0;i<KW_POS.length;i++){
+        var kp=KW_POS[i];
+        var d=kp.s>=idx?kp.s-idx:idx-kp.e;
         if(d<bestAll)bestAll=d;
-        if(m.index>idx+400)break;
-      }
-      var from=idx,to=idx;
-      while(from>0&&!/[.!?\n\u061f]/.test(text.charAt(from-1)))from--;
-      while(to<text.length&&!/[.!?\n\u061f]/.test(text.charAt(to)))to++;
-      KW_ALL.lastIndex=0;
-      while((m=KW_ALL.exec(text))!==null){
-        if(m.index>=to||m.index+m[0].length<=from)continue;
-        var d2=m.index>=idx?m.index-idx:idx-(m.index+m[0].length);
-        if(d2<bestSame)bestSame=d2;
+        if(kp.s>=to||kp.e<=from)continue;
+        if(d<bestSame)bestSame=d;
       }
       return {same:bestSame,all:bestAll};
     }
@@ -663,10 +679,16 @@ footer a{color:#7f9ab5}
     api({f:"fetch_email",email_id:id,sid_token:state.sid}).then(function(d){
       if(!d||!d.mail_body&&!d.mail_excerpt)throw new Error("empty");
       var html=d.mail_body||"";
-      var text=(d.mail_subject||"")+"\n"+(textOf(html)||d.mail_excerpt||"");
-      var codes=findCodes(text);
+      /* a message past this length is not scanned for codes: the scan is what
+         froze the page, and the message itself still renders below in full */
+      var SCAN_MAX=200000,tooLong=html.length>SCAN_MAX;
+      var text=(d.mail_subject||"")+"\n"+(textOf(tooLong?html.slice(0,SCAN_MAX):html)||d.mail_excerpt||"");
+      var codes=tooLong?[]:findCodes(text);
       $("sheetTitle").textContent=d.mail_subject||"(بدون موضوع)";
       var h="";
+      if(tooLong){
+        h+='<div class="codebox"><div class="t"><span>الرسالة طويلة جدًا، فمش بنبحث فيها عن كود · Message too long to scan for codes</span></div></div>';
+      }
       if(codes.length){
         h+='<div class="codebox"><div class="t"><span>الكود اللي في الرسالة · Code found</span></div><div class="codes">';
         for(var i=0;i<codes.length;i++){
