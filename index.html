@@ -82,7 +82,10 @@ main{padding:0 14px;display:flex;flex-direction:column;gap:12px;max-width:640px;
 .inbox .head .spacer{flex:1}
 .domrow{display:flex;align-items:center;gap:8px;margin:10px 0 0}
 .domrow label{font-size:12px;color:var(--dim);white-space:nowrap}
-.domrow select{flex:1;min-height:44px;border-radius:11px;background:var(--card2);border:1px solid var(--line);color:var(--ink);font:inherit;font-size:13px;padding:0 10px}
+.domrow select{flex:1;min-height:44px;border-radius:11px;background:#0a1119;border:1px solid #223043;color:var(--ink);font:inherit;font-size:13px;padding:0 10px}
+/* the domain control is one field: the same edge and fill as the address box, so
+   the chevron and the value read as one control instead of two boxes */
+.domrow select:focus-visible{outline:2px solid var(--acc2);outline-offset:1px}
 #refreshBtn{min-height:44px;padding:0 12px;border-radius:11px;background:var(--card2);border:1px solid var(--line);font-size:13px;color:var(--dim);display:flex;align-items:center;gap:6px}
 #refreshBtn.busy svg{animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
