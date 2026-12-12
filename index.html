@@ -122,6 +122,35 @@ main{padding:0 14px;display:flex;flex-direction:column;gap:12px;max-width:640px;
   .panel .body{overflow:visible}
   .panel .bar .x{display:none}
 }
+.readempty{display:none}
+/* on a computer the inbox is a list on one side and the message beside it, the
+   way a mail program is arranged; on a phone nothing here applies and the message
+   stays the sheet it has always been */
+@media (min-width:1024px){
+  body{max-width:1160px;margin:0 auto;padding:0 16px;display:grid;
+    grid-template-columns:minmax(340px,400px) minmax(0,1fr);
+    grid-template-areas:"head head" "main sheet" "foot foot";
+    column-gap:16px;align-items:start}
+  header{grid-area:head}
+  main{grid-area:main;max-width:none;padding:0}
+  footer{grid-area:foot}
+  #helpSheet{position:fixed;inset:0;z-index:60}
+  #sheet{grid-area:sheet;position:sticky;top:12px;inset:auto;background:none;
+    backdrop-filter:none;z-index:1;display:block;opacity:1}
+  #sheet.hidden{display:block}
+  #sheet.hidden .panel{display:none}
+  #sheet.hidden .readempty{display:grid}
+  #sheet .panel{max-height:calc(100dvh - 24px);border:1px solid var(--line);border-radius:16px;animation:none}
+  #sheet .panel .bar .x{display:none}
+  #mailbody{max-height:none}
+  /* the empty reading pane fills the column instead of leaving dead space under a
+     short dashed box: it is a pane waiting for a message, not a message */
+  .readempty{place-items:center;align-content:center;gap:10px;text-align:center;color:var(--dim);
+    border:1px dashed var(--line);border-radius:16px;padding:40px 20px;background:var(--bg2);
+    min-height:calc(100dvh - 150px)}
+  .readempty p{margin:0;font-size:14px;line-height:1.9}
+  .readempty b{display:block;color:var(--txt);font-weight:600}
+}
 .codebox{background:linear-gradient(160deg,#0c2a3a,#0a1c28);border:1px solid #14506b;border-radius:14px;padding:12px;margin-bottom:12px}
 .codebox .t{font-size:12px;color:#8fd0ee;margin-bottom:6px;display:flex;justify-content:space-between;gap:8px}
 .codes{display:flex;flex-wrap:wrap;gap:8px}
@@ -211,6 +240,10 @@ footer a{color:#7f9ab5}
 </footer>
 
 <div class="sheet hidden" id="sheet" role="dialog" aria-modal="true">
+  <div class="readempty" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M3 7l9 6 9-6"/></svg>
+    <p><b>اختار رسالة من الوارد</b><span class="en">Pick a message and it opens here</span></p>
+  </div>
   <div class="panel">
     <div class="bar"><b id="sheetTitle">رسالة</b><button class="x" id="sheetClose" aria-label="قفل">✕</button></div>
     <div class="body" id="sheetBody"></div>
