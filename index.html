@@ -140,14 +140,19 @@ main{padding:0 14px;display:flex;flex-direction:column;gap:12px;max-width:640px;
   #sheet.hidden{display:block}
   #sheet.hidden .panel{display:none}
   #sheet.hidden .readempty{display:grid}
-  #sheet .panel{max-height:calc(100dvh - 24px);border:1px solid var(--line);border-radius:16px;animation:none}
+  /* the reading pane is a pane: it holds the column height even when the message
+     is short, and the delete button sits at its bottom instead of floating under
+     the last line of text */
+  #sheet .panel{max-height:calc(100dvh - 24px);min-height:calc(100dvh - 120px);border:1px solid var(--line);border-radius:16px;animation:none}
+  #sheet .panel .body{flex:1;display:flex;flex-direction:column}
+  #sheet .panel .body .mailbtns{margin-top:auto}
   #sheet .panel .bar .x{display:none}
   #mailbody{max-height:none}
   /* the empty reading pane fills the column instead of leaving dead space under a
      short dashed box: it is a pane waiting for a message, not a message */
   .readempty{place-items:center;align-content:center;gap:10px;text-align:center;color:var(--dim);
     border:1px dashed var(--line);border-radius:16px;padding:40px 20px;background:var(--bg2);
-    min-height:calc(100dvh - 150px)}
+    min-height:calc(100dvh - 120px)}
   .readempty p{margin:0;font-size:14px;line-height:1.9}
   .readempty b{display:block;color:var(--txt);font-weight:600}
 }
@@ -862,5 +867,16 @@ footer a{color:#7f9ab5}
 })();
 </script>
 <script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
+<script>
+/* on a computer the reading pane is a pane, not a dialog: a screen reader should
+   not be told the page behind it is inert when the list beside it is still usable */
+(function(){
+  var sheet=document.getElementById('sheet');
+  var mq=window.matchMedia('(min-width:1024px)');
+  function sync(){ if(sheet) sheet.setAttribute('aria-modal', mq.matches?'false':'true'); }
+  if(mq.addEventListener) mq.addEventListener('change',sync); else if(mq.addListener) mq.addListener(sync);
+  sync();
+})();
+</script>
 </body>
 </html>
