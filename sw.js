@@ -2,7 +2,7 @@
    Shell files are precached so the app opens with no network. Pages and scripts
    are fetched network-first, so a returning visitor always gets the newest build;
    the cache is only the fallback when the network fails. */
-const CACHE = 'mailforge-v1';
+const CACHE = 'mailforge-v2';
 const SHELL = [
   "./",
   "./index.html",

@@ -338,7 +338,7 @@ footer a{color:#7f9ab5}
      mail_date, so a row that read only the timestamp showed no time at all while
      the opened message showed one. The row now falls back the same way. */
   function rowTime(m){
-    if(m&&m.mail_timestamp) return time(m.mail_timestamp);
+    if(m&&Number(m.mail_timestamp)>0) return time(Number(m.mail_timestamp));
     var d=mailDate(m&&m.mail_date);
     return d?time(d.getTime()/1000):(m&&m.mail_date?String(m.mail_date).trim():"");
   }
@@ -349,10 +349,22 @@ footer a{color:#7f9ab5}
   function mailDate(s){
     if(!s)return null;
     var t=String(s).trim();
-    var m2=t.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/);
-    if(m2) return new Date(Date.UTC(+m2[1],+m2[2]-1,+m2[3],+m2[4],+m2[5],+(m2[6]||0)));
-    var d=new Date(t);
-    return isNaN(d.getTime())?null:d;
+    /* The live API sends two shapes, both with mail_timestamp 0: a full
+       "2026-12-11 13:49:11" for older mail and only a bare "13:49:11" for
+       today's. Both are UTC, so both are read as UTC and rendered in local time. */
+    var full=t.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/);
+    if(full) return new Date(Date.UTC(+full[1],+full[2]-1,+full[3],+full[4],+full[5],+(full[6]||0)));
+    var hm=t.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+    if(hm){
+      var now=new Date();
+      var d=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate(),+hm[1],+hm[2],+(hm[3]||0)));
+      /* a bare time belongs to the UTC day it arrived on: read as today it can
+         land most of a day in the future, which means it arrived yesterday */
+      if(d.getTime()-now.getTime()>12*60*60*1000) d=new Date(d.getTime()-86400000);
+      return d;
+    }
+    var d2=new Date(t);
+    return isNaN(d2.getTime())?null:d2;
   }
   function time(ts){
     if(!ts)return "";
