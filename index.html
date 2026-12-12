@@ -339,8 +339,20 @@ footer a{color:#7f9ab5}
      the opened message showed one. The row now falls back the same way. */
   function rowTime(m){
     if(m&&m.mail_timestamp) return time(m.mail_timestamp);
-    var d=m&&m.mail_date;
-    return d?String(d).trim():"";
+    var d=mailDate(m&&m.mail_date);
+    return d?time(d.getTime()/1000):(m&&m.mail_date?String(m.mail_date).trim():"");
+  }
+  /* mail_date comes back as "2026-12-12 13:36:27" in UTC with no zone marker, so
+     reading it as a string showed the server clock instead of the reader's. Parse
+     it as UTC and let time() render it in local time; anything unparseable stays
+     as the server sent it rather than showing nothing. */
+  function mailDate(s){
+    if(!s)return null;
+    var t=String(s).trim();
+    var m2=t.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/);
+    if(m2) return new Date(Date.UTC(+m2[1],+m2[2]-1,+m2[3],+m2[4],+m2[5],+(m2[6]||0)));
+    var d=new Date(t);
+    return isNaN(d.getTime())?null:d;
   }
   function time(ts){
     if(!ts)return "";
@@ -563,7 +575,7 @@ footer a{color:#7f9ab5}
       }
       h+='<div class="meta"><b>من:</b> '+esc((d.mail_from||"").replace(/<.*?>/g,"").trim())+'<br>'+
          '<b>إلى:</b> <span dir="ltr">'+esc((d.mail_recipient||"").indexOf("@")>=0?d.mail_recipient:state.email)+'</span><br>'+
-         '<b>الوقت:</b> '+esc(d.mail_timestamp?new Date(d.mail_timestamp*1000).toLocaleString("ar-EG",{dateStyle:"short",timeStyle:"short"}):(d.mail_date||"—"))+
+         '<b>الوقت:</b> '+esc(d.mail_timestamp?new Date(d.mail_timestamp*1000).toLocaleString("ar-EG",{dateStyle:"short",timeStyle:"short"}):(mailDate(d.mail_date)?mailDate(d.mail_date).toLocaleString("ar-EG",{dateStyle:"short",timeStyle:"short"}):(d.mail_date||"—")))+
          (d.att>0?' · <b>'+esc(attCount(d.att))+' (مش بيتنزّل هنا)</b>':'')+'</div>';
       h+='<div id="mailbody" dir="auto"><div class="inner" id="mailInner"></div></div>';
       h+='<div class="mailbtns"><button class="btn danger" id="delBtn">امسح الرسالة<span class="en">Delete</span></button></div>';
