@@ -240,7 +240,10 @@ footer a{color:#7f9ab5}
   var $=function(id){return document.getElementById(id);};
 
   function save(){try{localStorage.setItem(KEY,JSON.stringify({email:state.email,sid:state.sid,t:Date.now()}))}catch(e){}}
-  function load(){try{return JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){return null}}
+  /* a disposable inbox left on a shared machine should not still be open a week later */
+  function load(){try{var d=JSON.parse(localStorage.getItem(KEY)||"null");
+    if(d&&d.t&&Date.now()-d.t>7*24*3600*1000){try{localStorage.removeItem(KEY)}catch(e){}return null}
+    return d}catch(e){return null}}
 
   /* One toast slot meant the second message of a bad second replaced the first:
      a failed delete was wiped a moment later by "the address changed", and the
@@ -455,6 +458,16 @@ footer a{color:#7f9ab5}
     for(var j=0;j<btns.length;j++)btns[j].addEventListener("click",function(){openMail(this.getAttribute("data-id"));});
   }
 
+  /* A link may only point at http, https, mailto or tel, and an image only at http, https
+     or data:image. The scheme is read by the browser's own URL parser after control
+     characters are stripped, because "java&#9;script:" and "java\nscript:" both survive a
+     plain text match and both still run when clicked. */
+  function schemeOk(v,allowDataImage){
+    var s=String(v==null?"":v).replace(/[\u0000-\u0020\u007f-\u009f]/g,"");
+    if(!s)return true;
+    if(allowDataImage&&/^data:image\//i.test(s))return true;
+    try{var u=new URL(s,"https://mail.invalid/");return /^(https?|mailto|tel):$/.test(u.protocol);}catch(e){return false;}
+  }
   function sanitize(html){
     var doc=new DOMParser().parseFromString(html||"","text/html");
     var kill=doc.querySelectorAll("script,style,link,meta,iframe,frame,object,embed,form,input,button,textarea,select,noscript,svg,video,audio,base");
@@ -465,8 +478,10 @@ footer a{color:#7f9ab5}
       for(var k=0;k<attrs.length;k++){
         var n=attrs[k].name.toLowerCase(),v=attrs[k].value||"";
         if(n.indexOf("on")===0){el.removeAttribute(attrs[k].name);continue;}
-        if(n==="href"||n==="src"||n==="xlink:href"){
-          if(/^\s*(javascript|vbscript|data:text\/html)/i.test(v))el.removeAttribute(attrs[k].name);
+        if(n==="href"||n==="xlink:href"||n==="action"){
+          if(!schemeOk(v,false))el.removeAttribute(attrs[k].name);
+        }else if(n==="src"){
+          if(!schemeOk(v,true))el.removeAttribute(attrs[k].name);
         }
         if(n==="style"&&/expression\s*\(|javascript:/i.test(v))el.removeAttribute(attrs[k].name);
       }
