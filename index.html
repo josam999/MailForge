@@ -57,8 +57,11 @@ main{padding:0 14px;display:flex;flex-direction:column;gap:12px;max-width:640px;
 .pulse{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:0 0 auto;box-shadow:0 0 0 0 rgba(52,211,153,.6);animation:p 2s infinite}
 @keyframes p{0%{box-shadow:0 0 0 0 rgba(52,211,153,.5)}70%{box-shadow:0 0 0 9px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
 .pulse.off{background:var(--bad);animation:none}
-.btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-.btn{flex:1 1 0;min-width:104px;min-height:var(--tap);border-radius:12px;background:var(--card2);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:14px;font-weight:600;padding:6px 8px;transition:transform .08s,background .15s}
+/* one row of two equal buttons, rename on its own full-width row, and the same
+   10px between every element in the card so the rhythm is even */
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.btns #editBtn{grid-column:1/-1}
+.btn{flex:1 1 0;min-width:0;width:100%;min-height:var(--tap);border-radius:12px;background:var(--card2);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:14px;font-weight:600;padding:6px 8px;transition:transform .08s,background .15s}
 .btn:active{transform:scale(.97);background:#243043}
 .btn .en{font-size:10px;font-weight:400}
 .btn.primary{background:linear-gradient(160deg,var(--acc2),#0284c7);border-color:#0b74a8;color:#04121b}
@@ -77,7 +80,7 @@ main{padding:0 14px;display:flex;flex-direction:column;gap:12px;max-width:640px;
 .inbox .head b{font-size:15px}
 .inbox .head .en{display:inline;margin-inline-start:6px}
 .inbox .head .spacer{flex:1}
-.domrow{display:flex;align-items:center;gap:8px;margin:0 0 8px}
+.domrow{display:flex;align-items:center;gap:8px;margin:10px 0 0}
 .domrow label{font-size:12px;color:var(--dim);white-space:nowrap}
 .domrow select{flex:1;min-height:44px;border-radius:11px;background:var(--card2);border:1px solid var(--line);color:var(--ink);font:inherit;font-size:13px;padding:0 10px}
 #refreshBtn{min-height:44px;padding:0 12px;border-radius:11px;background:var(--card2);border:1px solid var(--line);font-size:13px;color:var(--dim);display:flex;align-items:center;gap:6px}
