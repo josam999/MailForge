@@ -121,7 +121,7 @@ main{padding:0 14px;display:flex;flex-direction:column;gap:12px;max-width:640px;
 .mailbtns .btn{min-height:44px;font-size:13px}
 .mailbtns .btn.danger{color:#fca5a5;border-color:#4a2020;background:#241417}
 .helpsec{margin-bottom:14px}
-.helpsec h3{margin:0 0 6px;font-size:14px;color:#cfe3f5}
+.helpsec h2,.helpsec h3{margin:0 0 6px;font-size:14px;color:#cfe3f5}
 .helpsec p,.helpsec li{font-size:13.5px;color:#b9c7d6;line-height:1.7;margin:0 0 6px}
 .helpsec ul{margin:0;padding-inline-start:20px}
 .helpsec code{background:#0a1119;border:1px solid var(--line);border-radius:6px;padding:1px 5px;font-size:12px;direction:ltr;display:inline-block}
@@ -142,7 +142,7 @@ footer a{color:#7f9ab5}
 </head>
 <body>
 <header>
-  <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#04121b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M3 7l9 6 9-6"/></svg></div>
+  <div class="logo" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#04121b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M3 7l9 6 9-6"/></svg></div>
   <div class="brand"><h1><b>Mail Forge</b><small>إيميل مؤقت · والكود في الصفحة</small></h1></div>
   <div class="spacer"></div>
   <button class="iconbtn" id="helpBtn" aria-label="شرح وحدود">؟</button>
@@ -167,7 +167,7 @@ footer a{color:#7f9ab5}
   </section>
 
   <div class="warn">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L2.6 17a2 2 0 001.7 3h15.4a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg>
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L2.6 17a2 2 0 001.7 3h15.4a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg>
     <div><b>الصندوق ده عام.</b> أي حد يعرف العنوان يقدر يفتحه، فمتحطّش فيه حاجة خاصة. ومواقع كتير بترفض نطاقات الإيميلات المؤقتة، والرسايل بتتمسح بعد ساعة.
       <span class="en">Public inbox: anyone with the address can read it. Many sites reject disposable domains. Mail is deleted after 1 hour.</span></div>
   </div>
@@ -176,7 +176,7 @@ footer a{color:#7f9ab5}
     <div class="head">
       <b>الوارد<span class="en">INBOX</span></b>
       <div class="spacer"></div>
-      <button id="refreshBtn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 11-3-6.7M21 3v6h-6"/></svg> تحديث</button>
+      <button id="refreshBtn"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 11-3-6.7M21 3v6h-6"/></svg> تحديث</button>
     </div>
     <div id="list"><div class="skel"></div><div class="skel"></div></div>
   </section>
@@ -197,14 +197,14 @@ footer a{color:#7f9ab5}
   <div class="panel">
     <div class="bar"><b>إزاي تستخدمها · How it works</b><button class="x" id="helpClose" aria-label="قفل">✕</button></div>
     <div class="body">
-      <div class="helpsec"><h3>٣ خطوات</h3>
+      <div class="helpsec"><h2>٣ خطوات</h2>
         <ul>
           <li>انسخ العنوان من فوق.</li>
           <li>حطه في الموقع اللي بتسجل فيه.</li>
           <li>استنى الرسالة تيجي لوحدها في الوارد، افتحها، والكود هيبان فوق بزر نسخ.</li>
         </ul>
       </div>
-      <div class="helpsec"><h3>حدود حقيقية</h3>
+      <div class="helpsec"><h2>حدود حقيقية</h2>
         <ul>
           <li><b>الصندوق عام.</b> أي حد يعرف العنوان يقدر يقرأ الرسايل. متبعتش عليه حاجة خاصة.</li>
           <li><b>مواقع كتير بترفض</b> نطاقات الإيميل المؤقت (زي <code>guerrillamailblock.com</code>). لو الموقع رفض، جرّب عنوان جديد؛ مش كل موقع هينفع.</li>
@@ -216,7 +216,7 @@ footer a{color:#7f9ab5}
           <li><b>صور الرسالة بتتحمّل من سيرفر المُرسل.</b> الصفحة نفسها مش بتبعت حاجة، لكن لما تفتح رسالة فيها صور، المتصفح بيجيبها من عند اللي بعتها.</li>
         </ul>
       </div>
-      <div class="helpsec"><h3>خصوصيتك</h3>
+      <div class="helpsec"><h2>خصوصيتك</h2>
         <p>مفيش حساب، ومفيش أي حاجة من جهازك بتترفع. العنوان اللي بتعمله بيتخزن في المتصفح بس عشان تلاقيه لما ترجع.</p>
       </div>
     </div>
@@ -396,7 +396,7 @@ footer a{color:#7f9ab5}
     var el=$("list");
     var seen=readSet();
     if(!state.list.length){
-      el.innerHTML='<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M3 7l9 6 9-6"/></svg><br>مفيش رسايل لسه.<br>حط العنوان في الموقع اللي بتسجل فيه، والرسالة هتيجي هنا لوحدها.<span class="en">No mail yet. Use the address and it will arrive here.</span></div>';
+      el.innerHTML='<div class="empty"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M3 7l9 6 9-6"/></svg><br>مفيش رسايل لسه.<br>حط العنوان في الموقع اللي بتسجل فيه، والرسالة هتيجي هنا لوحدها.<span class="en">No mail yet. Use the address and it will arrive here.</span></div>';
       return;
     }
     var h="";
