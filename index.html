@@ -243,7 +243,7 @@ footer a{color:#7f9ab5}
   "use strict";
   var API="https://api.guerrillamail.com/ajax.php";
   var KEY="mailforge.v1";
-  var state={email:"",sid:"",list:[],fails:0,timer:null,busy:false,openId:null,booted:false,addrBusy:false,domain:"sharklasers.com"};
+  var state={email:"",sid:"",list:[],fails:0,timer:null,busy:false,openId:null,booted:false,addrBusy:false,domain:"grr.la"};
   var $=function(id){return document.getElementById(id);};
 
   function save(){try{localStorage.setItem(KEY,JSON.stringify({email:state.email,sid:state.sid,domain:state.domain,t:Date.now()}))}catch(e){}}
@@ -305,9 +305,9 @@ footer a{color:#7f9ab5}
      picker delivers to that same inbox ("emails for all of these domains will
      arrive here", their words). The API ignores a domain parameter, so the
      choice is made here: the local part stays as the API gave it and only the
-     part after the @ changes. sharklasers.com is the shortest .com they offer,
-     which takes a 31-character address down to 24. */
-  var DOMAINS=["sharklasers.com","guerrillamail.com","guerrillamail.net","guerrillamail.org","guerrillamail.biz","guerrillamailblock.com"];
+     part after the @ changes. grr.la is the shortest domain in their own picker,
+     which takes a 31-character address down to 15. */
+  var DOMAINS=["grr.la","sharklasers.com","guerrillamail.com","guerrillamail.net","guerrillamail.org","guerrillamail.biz","guerrillamailblock.com"];
   function shownAddr(){
     if(!state.email)return "";
     var at=state.email.indexOf("@");
