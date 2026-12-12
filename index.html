@@ -146,6 +146,9 @@ main{padding:0 14px;display:flex;flex-direction:column;gap:12px;max-width:640px;
   #sheet .panel{max-height:calc(100dvh - 24px);min-height:calc(100dvh - 120px);border:1px solid var(--line);border-radius:16px;animation:none}
   #sheet .panel .body{flex:1;display:flex;flex-direction:column}
   #sheet .panel .body .mailbtns{margin-top:auto}
+  /* the reading area is the message all the way down, not a white card floating in
+     the pane: it takes the height the delete button leaves, and scrolls inside */
+  #sheet .panel .body #mailbody{flex:1;min-height:0}
   #sheet .panel .bar .x{display:none}
   #mailbody{max-height:none}
   /* the empty reading pane fills the column instead of leaving dead space under a
