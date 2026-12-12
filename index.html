@@ -332,6 +332,14 @@ footer a{color:#7f9ab5}
 
   function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 
+  /* Guerrilla reports mail_timestamp = 0 for some messages but still fills
+     mail_date, so a row that read only the timestamp showed no time at all while
+     the opened message showed one. The row now falls back the same way. */
+  function rowTime(m){
+    if(m&&m.mail_timestamp) return time(m.mail_timestamp);
+    var d=m&&m.mail_date;
+    return d?String(d).trim():"";
+  }
   function time(ts){
     if(!ts)return "";
     var d=new Date(ts*1000),now=new Date();
@@ -362,7 +370,7 @@ footer a{color:#7f9ab5}
       var initial=(from||"?").replace(/[^A-Za-z\u0600-\u06FF0-9]/g,"").charAt(0)||"?";
       h+='<button class="msg'+(unread?" unread":"")+'" data-id="'+esc(m.mail_id)+'">'+
          '<span class="av">'+esc(initial)+'</span>'+
-         '<span class="m"><span class="top"><span class="from">'+esc(from||"مجهول")+'</span><span class="time">'+esc(time(m.mail_timestamp))+'</span></span>'+
+         '<span class="m"><span class="top"><span class="from">'+esc(from||"مجهول")+'</span><span class="time">'+esc(rowTime(m))+'</span></span>'+
          '<span class="subj">'+esc(m.mail_subject||"(بدون موضوع)")+'</span>'+
          '<span class="exc">'+esc(m.mail_excerpt||"")+'</span></span>'+
          (unread?'<span class="new"></span>':'')+'</button>';
