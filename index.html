@@ -228,7 +228,7 @@ footer a{color:#7f9ab5}
   "use strict";
   var API="https://api.guerrillamail.com/ajax.php";
   var KEY="mailforge.v1";
-  var state={email:"",sid:"",list:[],fails:0,timer:null,busy:false,openId:null,booted:false};
+  var state={email:"",sid:"",list:[],fails:0,timer:null,busy:false,openId:null,booted:false,addrBusy:false};
   var $=function(id){return document.getElementById(id);};
 
   function save(){try{localStorage.setItem(KEY,JSON.stringify({email:state.email,sid:state.sid,t:Date.now()}))}catch(e){}}
@@ -644,7 +644,13 @@ footer a{color:#7f9ab5}
     }).catch(function(){status("مش قادر أغيّر الاسم، جرّب تاني",true);});
   }
 
+  /* six quick taps on the button used to fire six forget_me calls, throw away
+     six addresses and leave the reader on whichever answered last */
   function newAddress(){
+    if(state.addrBusy)return;
+    state.addrBusy=true;
+    var nb=$("newBtn"); if(nb)nb.disabled=true;
+    function done(){state.addrBusy=false;var b=$("newBtn");if(b)b.disabled=false;}
     status("بجهّز عنوان جديد…");
     api({f:"forget_me",sid_token:state.sid}).then(function(d){
       if(d&&d.email_addr&&d.sid_token){
@@ -652,8 +658,10 @@ footer a{color:#7f9ab5}
         setAddr(state.email,false);status("جاهز · بيتحدث لوحده");
         $("list").innerHTML="";toast("ده عنوان جديد");refresh();
       }else{boot(true);}
+      done();
     }).catch(function(){
       boot(true);
+      done();
     });
   }
 
