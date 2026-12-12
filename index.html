@@ -73,6 +73,7 @@ main{padding:0 14px;display:flex;flex-direction:column;gap:12px;max-width:640px;
 .warn .en{direction:ltr;text-align:left;unicode-bidi:isolate}
 .warn svg{flex:0 0 auto;width:17px;height:17px;margin-top:2px}
 .inbox .head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.inbox .list.stale,.inbox .stale{opacity:.55;transition:opacity .2s}
 .inbox .head b{font-size:15px}
 .inbox .head .en{display:inline;margin-inline-start:6px}
 .inbox .head .spacer{flex:1}
@@ -317,12 +318,17 @@ footer a{color:#7f9ab5}
       if(!d||!Array.isArray(d.list)){state.booted=false;return boot(false);}
       if(d.email&&d.email!==state.email){state.email=d.email;setAddr(state.email,false);save();}
       renderList((d&&d.list)||[]);
+      var L2=$("list");if(L2)L2.classList.remove("stale");
       status("آخر تحديث "+time(new Date().getTime()/1000|0)+" · بيتحدث لوحده");
       $("liveDot").className="pulse";
     }).catch(function(e){
       state.fails++;
       status(state.fails>2?"النت واقع أو الخدمة مش بترد. بحاول تاني…":"مش قادر أحدّث دلوقتي، بحاول تاني…",true);
-      if(state.fails===1)renderError(e);
+      /* keep the mail that is already on screen: a two second network blip used
+         to wipe the inbox, which is the worst moment to lose a code you were
+         waiting for. The status line already says the list is stale. */
+      if(state.list&&state.list.length){var L=$("list");if(L)L.classList.add("stale");}
+      else renderError(e);
     }).then(function(){
       state.busy=false;btn.classList.remove("busy");schedule();
     });
@@ -379,6 +385,11 @@ footer a{color:#7f9ab5}
   var READKEY="mailforge.read";
   function readSet(){try{return JSON.parse(localStorage.getItem(READKEY)||"[]")}catch(e){return []}}
   function markRead(id){try{var s=readSet();if(s.indexOf(String(id))<0){s.push(String(id));localStorage.setItem(READKEY,JSON.stringify(s.slice(-200)));}}catch(e){}}
+  /* a second tab on the same address marks mail read; without this the other
+     tab keeps showing the unread dot until it is reloaded */
+  window.addEventListener("storage",function(ev){
+    if(ev.key===READKEY&&state.list&&state.list.length)renderList(state.list);
+  });
 
   function renderList(list){
     state.list=list||[];
