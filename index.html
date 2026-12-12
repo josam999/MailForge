@@ -105,6 +105,14 @@ main{padding:0 14px;display:flex;flex-direction:column;gap:12px;max-width:640px;
 .panel .bar b{flex:1;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .panel .bar .x{width:40px;height:40px;border-radius:12px;background:var(--card2);display:grid;place-items:center;font-size:18px;color:var(--dim)}
 .panel .body{overflow:auto;-webkit-overflow-scrolling:touch;padding:14px;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+/* the message sheet is capped at 94dvh with its own scroll, so printing a long
+   email clipped it at the fold and the rest never reached the paper */
+@media print{
+  .sheet{position:static;background:none;backdrop-filter:none}
+  .panel{max-height:none;border:0;border-radius:0}
+  .panel .body{overflow:visible}
+  .panel .bar .x{display:none}
+}
 .codebox{background:linear-gradient(160deg,#0c2a3a,#0a1c28);border:1px solid #14506b;border-radius:14px;padding:12px;margin-bottom:12px}
 .codebox .t{font-size:12px;color:#8fd0ee;margin-bottom:6px;display:flex;justify-content:space-between;gap:8px}
 .codes{display:flex;flex-wrap:wrap;gap:8px}
