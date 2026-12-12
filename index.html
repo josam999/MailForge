@@ -274,6 +274,14 @@ footer a{color:#7f9ab5}
     if(saved&&saved.email&&saved.sid){
       state.email=saved.email;state.sid=saved.sid;
       p=api({f:"get_email_list",offset:0,sid_token:state.sid}).then(function(d){
+        /* an error body ({error:...}) or a missing list is the service failing,
+           not an empty inbox: falling through here declared the app ready and
+           told the reader "no mail yet" while the service was broken */
+        if(d&&d.error)throw new Error("service_error");
+        /* a list that came back as something other than an array is a broken
+           answer, not an expired address: asking for a new address here ended
+           with the app saying it was ready and the inbox empty */
+        if(d&&("list" in d)&&!Array.isArray(d.list))throw new Error("service_error");
         if(!d||!Array.isArray(d.list))return freshAddress();
         if(d.email&&d.email!==state.email){state.email=d.email;save();}
         return d;
@@ -314,6 +322,7 @@ footer a{color:#7f9ab5}
     state.busy=true;
     var btn=$("refreshBtn");btn.classList.add("busy");
     return api({f:"get_email_list",offset:0,sid_token:state.sid}).then(function(d){
+      if(d&&d.error)throw new Error("service_error");
       state.fails=0;
       if(!d||!Array.isArray(d.list)){state.booted=false;return boot(false);}
       if(d.email&&d.email!==state.email){state.email=d.email;setAddr(state.email,false);save();}
