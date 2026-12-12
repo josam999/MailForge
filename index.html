@@ -135,7 +135,9 @@ main{padding:0 14px;display:flex;flex-direction:column;gap:12px;max-width:640px;
   main{grid-area:main;max-width:none;padding:0}
   footer{grid-area:foot}
   #helpSheet{position:fixed;inset:0;z-index:60}
-  #sheet{grid-area:sheet;position:sticky;top:12px;inset:auto;background:none;
+  /* inset:auto has to come first: written after top:12px it resets top to auto and a
+     sticky box with no offset never sticks, so the pane scrolled away with the list */
+  #sheet{grid-area:sheet;inset:auto;position:sticky;top:12px;background:none;
     backdrop-filter:none;z-index:1;display:block;opacity:1}
   #sheet.hidden{display:block}
   #sheet.hidden .panel{display:none}
@@ -247,7 +249,7 @@ footer a{color:#7f9ab5}
   الاستقبال عن طريق Guerrilla Mail API · مفيش حساب ومفيش رفع أي حاجة من جهازك
 </footer>
 
-<div class="sheet hidden" id="sheet" role="dialog" aria-modal="true">
+<div class="sheet hidden" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1">
   <div class="readempty" aria-hidden="true">
     <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M3 7l9 6 9-6"/></svg>
     <p><b>اختار رسالة من الوارد</b><span class="en">Pick a message and it opens here</span></p>
@@ -767,6 +769,11 @@ footer a{color:#7f9ab5}
       var del=$("delBtn");
       if(del)del.addEventListener("click",function(){deleteMail(id);});
       markRead(id);renderList(state.list);
+      /* the list is rebuilt just above, so the button that was pressed is gone and
+         focus fell to <body>: a keyboard user lost their place and a reader never
+         heard that anything opened. Move focus into the message itself. */
+      var pane=$("sheet");
+      if(pane){ try{ pane.focus({preventScroll:true}); }catch(e){ try{ pane.focus(); }catch(e2){} } }
     }).catch(function(e){
       $("sheetTitle").textContent="مش قادر أفتح الرسالة";
       $("sheetBody").innerHTML='<div class="empty">الرسالة مش راضية تفتح دلوقتي. اقفل وجرّب تاني.<span class="en">Could not open this message. Close and try again.</span></div>';
@@ -779,7 +786,18 @@ footer a{color:#7f9ab5}
     },function(){toast("مش قادر أمسحها",true);});
   }
 
-  function closeSheet(){$("sheet").classList.add("hidden");state.openId=null;}
+  function closeSheet(){
+    var was=state.openId;
+    $("sheet").classList.add("hidden");state.openId=null;
+    /* Escape or the close button should put the keyboard back on the message it opened,
+       not on <body> at the top of the page */
+    if(was!=null){
+      var btns=document.querySelectorAll("#list .msg");
+      for(var i=0;i<btns.length;i++){
+        if(btns[i].getAttribute("data-id")===String(was)){ btns[i].focus(); break; }
+      }
+    }
+  }
 
   function rename(name){
     name=(name||"").trim().toLowerCase().replace(/[^a-z0-9._-]/g,"");
