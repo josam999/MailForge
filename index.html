@@ -234,7 +234,28 @@ footer a{color:#7f9ab5}
   function save(){try{localStorage.setItem(KEY,JSON.stringify({email:state.email,sid:state.sid,t:Date.now()}))}catch(e){}}
   function load(){try{return JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){return null}}
 
-  function toast(msg,bad){var t=$("toast");t.textContent=msg;t.className=bad?"show bad":"show";clearTimeout(toast._t);toast._t=setTimeout(function(){t.className=""},2200);}
+  /* One toast slot meant the second message of a bad second replaced the first:
+     a failed delete was wiped a moment later by "the address changed", and the
+     person only ever saw the cheerful one. A failure now holds the slot for its
+     full time and anything milder waits its turn behind it. */
+  function toast(msg,bad){
+    var t=$("toast");
+    var item={msg:msg,bad:!!bad};
+    if(toast._cur&&toast._cur.bad&&!item.bad){ toast._q=[item]; return; }
+    if(toast._cur&&!toast._cur.bad&&item.bad){ toast._q=[]; }
+    toast._cur=item;
+    toastPaint();
+  }
+  function toastPaint(){
+    var t=$("toast"), item=toast._cur;
+    clearTimeout(toast._t);
+    if(!item){ t.className=""; return; }
+    t.textContent=item.msg; t.className=item.bad?"show bad":"show";
+    toast._t=setTimeout(function(){
+      toast._cur=(toast._q&&toast._q.length)?toast._q.shift():null;
+      toastPaint();
+    },2200);
+  }
   function status(msg,err){var s=$("status");$("statusTxt").textContent=msg;s.className=err?"status err":"status";}
 
   var TIMEOUT=15000;
