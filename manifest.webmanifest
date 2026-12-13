@@ -7,8 +7,8 @@
  "scope": "./",
  "display": "standalone",
  "orientation": "portrait",
- "background_color": "#0b0f14",
- "theme_color": "#0b0f14",
+ "background_color": "#f4f7fc",
+ "theme_color": "#f4f7fc",
  "description": "إيميل مؤقت في ثانية: تنسخ العنوان، تحطه في أي موقع بتسجل فيه، والكود بيوصل في الصفحة.",
  "icons": [
   {
